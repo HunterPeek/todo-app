@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ToDo — Список завдань</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #18181c;
+      --surface2: #222228;
+      --border: #2e2e38;
+      --accent: #e8c547;
+      --accent2: #f0d96e;
+      --text: #f0ede8;
+      --text-muted: #888;
+      --done-color: #4a4a56;
+      --danger: #e05454;
+      --radius: 16px;
+    }
+
+    html { font-size: 16px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 48px 16px 80px;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 80% 10%, rgba(232,197,71,0.07) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 10% 80%, rgba(232,197,71,0.04) 0%, transparent 70%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 40px;
+    }
+    .header-eyebrow {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--text);
+    }
+    .header h1 span {
+      color: var(--accent);
+    }
+    .header-sub {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 300;
+    }
+
+    /* Stats bar */
+    .stats {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 28px;
+      padding: 14px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-value {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* Add form */
+    .add-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .add-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .add-input::placeholder { color: var(--text-muted); }
+    .add-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(232,197,71,0.12);
+    }
+    .add-btn {
+      background: var(--accent);
+      color: #0d0d0f;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .add-btn:hover { background: var(--accent2); }
+    .add-btn:active { transform: scale(0.96); }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0d0d0f;
+    }
+
+    /* Todo list */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      cursor: default;
+      transition: border-color 0.2s, transform 0.15s, opacity 0.3s;
+      animation: slideIn 0.28s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .todo-item:hover { border-color: #3e3e4e; }
+    .todo-item.completed { opacity: 0.55; }
+
+    .todo-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      background: transparent;
+    }
+    .todo-check:hover { border-color: var(--accent); }
+    .todo-item.completed .todo-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .todo-check svg {
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.18s;
+    }
+    .todo-item.completed .todo-check svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.95rem;
+      font-weight: 400;
+      color: var(--text);
+      transition: color 0.2s;
+      line-height: 1.4;
+    }
+    .todo-item.completed .todo-text {
+      color: var(--done-color);
+      text-decoration: line-through;
+      text-decoration-color: var(--done-color);
+    }
+
+    .todo-date {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .todo-delete {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      line-height: 1;
+      transition: color 0.18s, background 0.18s;
+      flex-shrink: 0;
+    }
+    .todo-delete:hover { color: var(--danger); background: rgba(224,84,84,0.1); }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 14px;
+      opacity: 0.4;
+    }
+    .empty-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      margin-bottom: 8px;
+      color: #555;
+    }
+    .empty-sub { font-size: 0.85rem; }
+
+    /* Error/Status messages */
+    .status-msg {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+      display: none;
+    }
+    .status-msg.error {
+      background: rgba(224,84,84,0.12);
+      border: 1px solid rgba(224,84,84,0.3);
+      color: #e07070;
+      display: block;
+    }
+
+    .loading-spinner {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* Server badge */
+    .server-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(232,197,71,0.08);
+      border: 1px solid rgba(232,197,71,0.2);
+      border-radius: 20px;
+      padding: 4px 12px 4px 8px;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 10px;
+    }
+    .server-dot {
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-eyebrow">Просунутий рівень · Node.js + JSON DB</div>
+      <h1>Список<br><span>Завдань.</span></h1>
+      <p class="header-sub">Завдання зберігаються на сервері у файловій системі.</p>
+      <div class="server-badge">
+        <div class="server-dot"></div>
+        Сервер: localhost:3000
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Всього</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-label">Активних</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-done">0</div>
+        <div class="stat-label">Виконано</div>
+      </div>
+    </div>
+
+    <div class="add-form">
+      <input class="add-input" id="todo-input" type="text"
+        placeholder="Введіть нове завдання..." maxlength="200"
+        autocomplete="off" />
+      <button class="add-btn" id="add-btn" title="Додати">+</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">Всі</button>
+      <button class="filter-btn" data-filter="active">Активні</button>
+      <button class="filter-btn" data-filter="completed">Виконані</button>
+    </div>
+
+    <div class="status-msg" id="status-msg"></div>
+
+    <div id="todo-list" class="todo-list">
+      <div class="loading-spinner">⏳ Завантаження з сервера...</div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000/api/todos';
+    let todos = [];
+    let filter = 'all';
+
+    const listEl = document.getElementById('todo-list');
+    const inputEl = document.getElementById('todo-input');
+    const addBtn = document.getElementById('add-btn');
+    const statusEl = document.getElementById('status-msg');
+
+    function showError(msg) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status-msg error';
+      setTimeout(() => { statusEl.className = 'status-msg'; }, 4000);
+    }
+
+    async function fetchTodos() {
+      try {
+        const res = await fetch(API);
+        if (!res.ok) throw new Error('Server error');
+        todos = await res.json();
+        render();
+      } catch {
+        showError('⚠️ Не вдалося підключитись до сервера. Переконайтесь, що server.js запущено.');
+        listEl.innerHTML = '<div class="empty-state"><div class="empty-icon">🔌</div><div class="empty-title">Сервер недоступний</div><div class="empty-sub">Запустіть: node server.js</div></div>';
+      }
+    }
+
+    async function addTodo() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      addBtn.disabled = true;
+      try {
+        const res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) throw new Error();
+        const todo = await res.json();
+        todos.unshift(todo);
+        inputEl.value = '';
+        render();
+      } catch {
+        showError('Помилка при додаванні завдання.');
+      } finally {
+        addBtn.disabled = false;
+      }
+    }
+
+    async function toggleTodo(id) {
+      try {
+        const res = await fetch(`${API}/${id}`, { method: 'PATCH' });
+        if (!res.ok) throw new Error();
+        const updated = await res.json();
+        const idx = todos.findIndex(t => t.id === id);
+        if (idx !== -1) todos[idx] = updated;
+        render();
+      } catch {
+        showError('Помилка при оновленні завдання.');
+      }
+    }
+
+    async function deleteTodo(id) {
+      try {
+        const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error();
+        todos = todos.filter(t => t.id !== id);
+        render();
+      } catch {
+        showError('Помилка при видаленні завдання.');
+      }
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+    }
+
+    function render() {
+      const filtered = todos.filter(t => {
+        if (filter === 'active') return !t.completed;
+        if (filter === 'completed') return t.completed;
+        return true;
+      });
+
+      // Stats
+      document.getElementById('stat-total').textContent = todos.length;
+      document.getElementById('stat-active').textContent = todos.filter(t => !t.completed).length;
+      document.getElementById('stat-done').textContent = todos.filter(t => t.completed).length;
+
+      if (filtered.length === 0) {
+        const msgs = {
+          all: ['📋', 'Список порожній', 'Додайте перше завдання вище'],
+          active: ['✅', 'Активних немає', 'Всі завдання виконано!'],
+          completed: ['🏁', 'Виконаних немає', 'Почніть відмічати завдання'],
+        };
+        const [icon, title, sub] = msgs[filter];
+        listEl.innerHTML = `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-title">${title}</div><div class="empty-sub">${sub}</div></div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(todo => `
+        <div class="todo-item ${todo.completed ? 'completed' : ''}" data-id="${todo.id}">
+          <div class="todo-check" onclick="toggleTodo(${todo.id})" title="Відмітити">
+            <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+              <path d="M1 4L4 7L10 1" stroke="#0d0d0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="todo-text">${escapeHtml(todo.text)}</span>
+          <span class="todo-date">${formatDate(todo.createdAt)}</span>
+          <button class="todo-delete" onclick="deleteTodo(${todo.id})" title="Видалити">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Events
+    addBtn.addEventListener('click', addTodo);
+    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        filter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    // Init
+    fetchTodos();
+  </script>
+</body>
+</html>
